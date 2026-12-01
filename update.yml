@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["generate.py", "photo.*", "Meriiiixzx / .github / workflows / update.yml"]
+    paths: ["generate.py", "photo.*", ".github/workflows/update.yml"]
 permissions:
   contents: write
 jobs:
@@ -20,7 +20,7 @@ jobs:
       - run: python generate.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HEADLINE: "Developer"
+          HEADLINE: "Aspiring Software Engineer • Data Analyst"
       - name: Commit kung may nagbago
         run: |
           git config user.name "github-actions[bot]"
