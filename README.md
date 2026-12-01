@@ -1,1 +1,7 @@
-![Ocean profile banner](./assets/ocean-banner.svg)
+# Hi, I'm Meri 👋
+
+### 🦈 My legendary shark eats every contribution I make
+
+![GitHub Aquarium](https://raw.githubusercontent.com/Meriiiixzx/Meriiiixzx/main/shark.svg)
+
+Commits, PRs, merges and stars get eaten, and the shark grows. The seafloor is my real contribution graph. Feed it! 🐟
