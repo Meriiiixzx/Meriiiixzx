@@ -22,7 +22,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_USER: "Meriiiixzx"
           HEADLINE: "Aspiring Software Engineer • Data Analyst"
-      - name: Commit kung may nagbagoo
+      - name: Commit kung may nagbago
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
