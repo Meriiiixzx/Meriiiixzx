@@ -20,7 +20,7 @@ jobs:
       - run: python generate.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HEADLINE: "Fullstack Developer • AI Builder • Instructor"
+          HEADLINE: "Developer"
       - name: Commit kung may nagbago
         run: |
           git config user.name "github-actions[bot]"
