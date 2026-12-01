@@ -6,19 +6,8 @@ LV = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3,
 COL = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"]  # GitHub contribution greens
 
 
-# (week column, weekday row, level 1-4) read from the profile screenshot - preview only
-PREVIEW = [(6, 4, 4), (13, 3, 4), (14, 3, 1), (24, 3, 4), (25, 3, 1), (25, 5, 3), (36, 1, 3), (36, 2, 2), (36, 4, 1),
-           (39, 2, 3), (40, 2, 3), (39, 5, 3), (42, 1, 1), (42, 4, 4), (45, 1, 3), (47, 1, 1), (48, 6, 2),
-           (50, 1, 3), (50, 2, 2), (50, 4, 3), (51, 2, 4)]
-
-
 def get_data():
     """returns (total_contributions, weeks) where weeks = list of 7-level lists"""
-    if os.environ.get("PREVIEW"):
-        weeks = [[0] * 7 for _ in range(52)]
-        for c, r, l in PREVIEW:
-            weeks[c][r] = l
-        return 93, weeks
     if os.environ.get("TOTAL"):  # offline test mode
         r = random.Random(7)
         weeks = [[r.choices(range(5), [35, 20, 20, 15, 10])[0] for _ in range(7)] for _ in range(52)]
@@ -27,10 +16,7 @@ def get_data():
          "variables": {"u": USER}}
     req = urllib.request.Request("https://api.github.com/graphql", data=json.dumps(q).encode(),
                                  headers={"Authorization": f"bearer {TOKEN}", "Content-Type": "application/json"})
-    res = json.load(urllib.request.urlopen(req))
-    if res.get("errors") or not res.get("data", {}).get("user"):
-        raise SystemExit(f"GitHub API problem for user '{USER}': {res.get('errors')}")
-    cal = res["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+    cal = json.load(urllib.request.urlopen(req))["data"]["user"]["contributionsCollection"]["contributionCalendar"]
     weeks = [[LV[d["contributionLevel"]] for d in w["contributionDays"]] for w in cal["weeks"]][-52:]
     return cal["totalContributions"], weeks
 
@@ -39,19 +25,10 @@ total, weeks = get_data()
 flat = [l for w in weeks for l in w]
 stages = [(100, "BABY SHARK"), (300, "YOUNG SHARK"), (700, "HUNTER SHARK"), (1500, "MEGA SHARK"), (10**9, "MEGALODON")]
 stage = next(n for lim, n in stages if total < lim)
-import base64, pathlib
-HERE = pathlib.Path(__file__).parent
-W, H = 709, 326                      # size of assets/shark.webp
-EYE = (248, -15)                     # eye position (local, from image center)
-MOUTH = (275, 33)                    # where food gets eaten (local)
-s = round(0.36 + 0.24 * min(total / 1500, 1), 3)       # shark size (artwork scale)
-CX = round(24 + (W / 2) * s + 50)                      # shark home x
-CY = 138
-MX, MY = CX + MOUTH[0] * s, CY + MOUTH[1] * s          # where the mouth is
-
-
-def b64(name):
-    return base64.b64encode((HERE / "assets" / name).read_bytes()).decode()
+s = round(0.55 + 0.95 * min(total / 1500, 1), 2)      # shark size
+CX = round(24 + 124 * s + 60)                          # shark home x
+CY = 135
+MX, MY = CX + 74 * s, CY + 12 * s                      # where the mouth is
 
 # ---------- GitHub contribution floor (real data) ----------
 FLOOR_Y = 246
@@ -130,36 +107,77 @@ for k, (label, c) in enumerate([("commit", "#39d353"), ("PR", "#a371f7"), ("merg
             f'<text y="3.4" text-anchor="middle" font-family="Verdana,Arial,sans-serif" font-size="9" font-weight="bold" fill="{c}">{label}</text>')
     food += feed(pill, 75 + (k * 53) % 140, 9, -(k * 1.9))
 
-# ---------- the cyber-armored shark (your artwork) ----------
-IMG = b64("shark.webp")
-GLOW = b64("shark_glow.webp")
+# ---------- the legendary shark (local coords, origin = center, faces right) ----------
+cells = ""
+for i, lv in enumerate(flat[-24:]):
+    col, row = i // 3, i % 3
+    fill, op = (COL[lv], 1) if lv else ("#16363f", .6)
+    tw = f'<animate attributeName="opacity" values="1;.4;1" dur="{2 + i % 3}s" repeatCount="indefinite"/>' if lv >= 3 and i % 2 == 0 else ""
+    cells += f'<rect x="{col*7}" y="{row*7}" width="5" height="5" rx="1" fill="{fill}" opacity="{op}">{tw}</rect>'
+
+teeth = ""
+for t in (.14, .28, .42, .56, .70, .84):
+    x = (1 - t) ** 2 * 74 + 2 * (1 - t) * t * 60 + t ** 2 * 40
+    y = (1 - t) ** 2 * 10 + 2 * (1 - t) * t * 22 + t ** 2 * 14
+    teeth += f'<path d="M{x-2:.1f} {y:.1f} l4 0 l-2 5.5Z" fill="#fff"/>'
+
+gills = "".join(f'<path d="M{x} -12 q-5 12 0 24"/>' for x in (36, 30, 24, 18))
 sparks = "".join(
-    f'<path d="M{x} {y-9} L{x+2.5} {y-2.5} L{x+9} {y} L{x+2.5} {y+2.5} L{x} {y+9} L{x-2.5} {y+2.5} L{x-9} {y} L{x-2.5} {y-2.5}Z" fill="#b6fff0">'
+    f'<path d="M{x} {y-5} L{x+1.3} {y-1.3} L{x+5} {y} L{x+1.3} {y+1.3} L{x} {y+5} L{x-1.3} {y+1.3} L{x-5} {y} L{x-1.3} {y-1.3}Z" fill="#c9ffd9">'
     f'<animate attributeName="opacity" values="0;1;0" dur="{d}s" begin="{b}s" repeatCount="indefinite"/></path>'
-    for x, y, d, b in [(-250, 120, 2.6, 0), (120, 130, 3, -1), (-330, -40, 2.8, -.5), (300, -110, 3.2, -2), (-60, -150, 2.4, -1.5), (200, 80, 2.9, -.7)])
+    for x, y, d, b in [(-40, 52, 2.6, 0), (30, 50, 3, -1), (-105, -20, 2.8, -.5), (90, -30, 3.2, -2), (-10, -60, 2.4, -1.5), (60, 30, 2.9, -.7)])
 
 shark = f'''
 <g transform="scale({s})">
-  <ellipse cx="-20" cy="10" rx="{W*0.52:.0f}" ry="{H*0.5:.0f}" fill="#19e6b4" opacity=".14" filter="url(#glow)"><animate attributeName="opacity" values=".07;.22;.07" dur="3.4s" repeatCount="indefinite"/></ellipse>
+  <ellipse cx="-10" cy="0" rx="140" ry="50" fill="#39d353" opacity=".16" filter="url(#glow)"><animate attributeName="opacity" values=".08;.24;.08" dur="3.4s" repeatCount="indefinite"/></ellipse>
   {sparks}
-  <image href="data:image/webp;base64,{IMG}" x="{-W/2}" y="{-H/2}" width="{W}" height="{H}"/>
-  <!-- glowing circuits: soft bloom + pulsing bright copy -->
-  <g filter="url(#bloom)" opacity=".9"><image href="data:image/webp;base64,{GLOW}" x="{-W/2}" y="{-H/2}" width="{W}" height="{H}">
-    <animate attributeName="opacity" values=".45;1;.45" dur="2.6s" repeatCount="indefinite"/></image></g>
-  <image href="data:image/webp;base64,{GLOW}" x="{-W/2}" y="{-H/2}" width="{W}" height="{H}" opacity=".5">
-    <animate attributeName="opacity" values=".15;.75;.15" dur="2.6s" repeatCount="indefinite"/></image>
-  <!-- amber eye -->
-  <ellipse cx="{EYE[0]}" cy="{EYE[1]}" rx="30" ry="9" fill="#ffb02e" opacity=".55" filter="url(#bloom)" transform="rotate(8 {EYE[0]} {EYE[1]})">
-    <animate attributeName="opacity" values=".35;.8;.35" dur="2s" repeatCount="indefinite"/></ellipse>
+  <!-- lunate tail -->
+  <g><animateTransform attributeName="transform" type="rotate" values="-9 -72 0;9 -72 0;-9 -72 0" dur="1.2s" repeatCount="indefinite"/>
+    <path d="M-72 -5 C-86 -24 -102 -48 -124 -70 C-114 -46 -110 -26 -106 -4 C-110 -2 -110 2 -106 4 C-108 22 -110 36 -112 52 C-96 40 -84 24 -72 5Z" fill="url(#finG)"/>
+    <path d="M-76 -6 C-90 -26 -104 -46 -122 -66" stroke="#39d353" stroke-width="2" fill="none" filter="url(#soft)"/>
+    <path d="M-76 -6 C-90 -26 -104 -46 -122 -66" stroke="#b6ffcf" stroke-width="1" fill="none"/>
+  </g>
+  <!-- far pectoral fin -->
+  <path d="M30 18 C28 36 8 52 -16 58 C-8 44 0 32 0 22Z" fill="#0c2535"/>
+  <!-- body -->
+  <path id="bodyP" d="M80 4 C66 -14 40 -28 6 -32 C-26 -36 -52 -22 -76 -6 L-76 5 C-56 14 -34 26 -6 30 C26 33 62 24 80 4Z" fill="url(#bodyG)"/>
+  <g clip-path="url(#bodyClip)">
+    <rect x="-90" y="-45" width="180" height="90" fill="url(#shadeG)"/>
+    <ellipse cx="14" cy="-26" rx="44" ry="4.5" fill="#fff" opacity=".35" filter="url(#soft)"/>
+    <path d="M-60 10 C-40 22 -10 28 30 30 C54 29 70 22 78 6" stroke="#7dffd0" stroke-width="3.5" fill="none" opacity=".5" filter="url(#soft)"/>
+    <path d="M74 3 C50 -4 14 -7 -30 -3 L-72 0" stroke="#39d353" stroke-width="2.4" fill="none" opacity=".85" filter="url(#soft)"/>
+    <path d="M74 3 C50 -4 14 -7 -30 -3 L-72 0" stroke="#c9ffd9" stroke-width=".9" fill="none"/>
+    <g transform="translate(-50 -17)">{cells}</g>
+  </g>
+  <path d="M80 4 C66 -14 40 -28 6 -32 C-26 -36 -52 -22 -76 -6" stroke="#9dffc9" stroke-opacity=".6" stroke-width="1.6" fill="none" filter="url(#soft)"/>
+  <!-- crown dorsal fin + spines -->
+  <path d="M-4 -33 C6 -48 20 -58 40 -64 C36 -52 38 -40 40 -29Z" fill="url(#finG)"/>
+  <path d="M-2 -35 C8 -48 22 -57 38 -62" stroke="#39d353" stroke-width="2" fill="none" filter="url(#soft)"/>
+  <path d="M-2 -35 C8 -48 22 -57 38 -62" stroke="#c9ffd9" stroke-width=".9" fill="none"/>
+  <g fill="#0c2535" stroke="#39d353" stroke-width="1"><path d="M-22 -34 L-27 -46 L-14 -34Z"/><path d="M-36 -29 L-42 -40 L-28 -31Z"/><path d="M-50 -22 L-57 -32 L-42 -25Z"/></g>
+  <path d="M-34 21 L-56 36 L-46 19Z" fill="url(#finG)"/>
+  <!-- near pectoral fin -->
+  <g><animateTransform attributeName="transform" type="rotate" values="-4 26 16;6 26 16;-4 26 16" dur="2.2s" repeatCount="indefinite"/>
+    <path d="M34 16 C30 38 4 56 -28 62 C-14 46 -6 32 -4 20Z" fill="url(#finG)"/>
+    <path d="M32 20 C22 40 2 54 -22 59" stroke="#39d353" stroke-width="1.6" fill="none" filter="url(#soft)"/>
+  </g>
+  <!-- gills, eye, mouth -->
+  <g stroke="#39d353" stroke-width="1.8" fill="none" stroke-linecap="round"><g filter="url(#soft)">{gills}</g>{gills}</g>
+  <circle cx="52" cy="-8" r="10" fill="#39d353" opacity=".35" filter="url(#soft)"/>
+  <circle cx="52" cy="-8" r="6.5" fill="#04121a"/>
+  <circle cx="52" cy="-8" r="5.2" fill="url(#irisG)"/>
+  <ellipse cx="52.5" cy="-8" rx="1.4" ry="4" fill="#021008"/>
+  <circle cx="54" cy="-10" r="1.5" fill="#fff"/>
+  <path d="M74 10 Q60 22 40 14" stroke="#020b10" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  {teeth}
 </g>'''
 
-TXT = f'{stage}  |  {total} contributions fed  |  size x{round(s/0.36,2)}'
+TXT = f'{stage}  |  {total} contributions fed  |  size x{s}'
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" width="800" height="340">
 <defs>
   <clipPath id="tankClip"><rect x="24" y="22" width="752" height="264" rx="6"/></clipPath>
   <clipPath id="bodyClip"><use href="#bodyP"/></clipPath>
   <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
-  <filter id="bloom" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
   <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
   <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a7f9c"/><stop offset=".5" stop-color="#0b3f66"/><stop offset="1" stop-color="#050f22"/></linearGradient>
   <linearGradient id="rayG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfffe0" stop-opacity=".5"/><stop offset="1" stop-color="#bfffe0" stop-opacity="0"/></linearGradient>
@@ -195,7 +213,7 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" width="8
   {jelly}
 
   <!-- shadow -->
-  <ellipse cx="{CX}" cy="{FLOOR_Y-4}" rx="{round(W*0.42*s)}" ry="{round(7*s*2.4,1)}" fill="#000" opacity=".3" filter="url(#soft)">
+  <ellipse cx="{CX}" cy="{FLOOR_Y-4}" rx="{round(70*s)}" ry="{round(6*s,1)}" fill="#000" opacity=".3" filter="url(#soft)">
     <animateTransform attributeName="transform" type="translate" values="-14 0;14 0;-14 0" keyTimes="0;.5;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" dur="9s" repeatCount="indefinite"/></ellipse>
 
   <!-- shark -->
