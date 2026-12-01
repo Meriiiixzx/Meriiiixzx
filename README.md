@@ -1,6 +1,6 @@
-# Hi, I'm Ryii
+# Hi, I'm Meri 👋
 
-###  My legendary shark eats every contribution I make
+### 🦈 My legendary shark eats every contribution I make
 
 ![GitHub Aquarium](https://raw.githubusercontent.com/Meriiiixzx/Meriiiixzx/main/shark.svg)
 
