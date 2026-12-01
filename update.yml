@@ -20,6 +20,7 @@ jobs:
       - run: python generate.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: "Meriiiixzx"
           HEADLINE: "Aspiring Software Engineer • Data Analyst"
       - name: Commit kung may nagbago
         run: |
